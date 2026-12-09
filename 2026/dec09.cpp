@@ -28,14 +28,160 @@ const std::unordered_map<char,int>base_tile_time={
     {'7',7},
     {'L',11},
     {'J',13},
+    {'.',0},
+    {'#',0}
+};
+long long __sum_type;
+decltype(__sum_type)calculate_cost(void){
+    decltype(__sum_type)sum=0;
+    for(int i=0;i<n;++i){
+        for(int j=0;j<m;++j){
+            decltype(__sum_type)mult=i+1+1000*j;
+            sum+=base_tile_time.at(mtx[i][j])*mult;
+        }
+    }
+    return sum;
+}
+/*
+. 0 .
+3 X 1
+. 2 .
+*/
+// 1 - 3
+// 0 - 2
+const std::unordered_map<int,char>idx_tile={
+    {0,'#'},
+    {(1<<0)|(1<<2),'|'},
+    {(1<<1)|(1<<3),'-'},
+    {(1<<1)|(1<<2),'F'},
+    {(1<<2)|(1<<3),'7'},
+    {(1<<0)|(1<<1),'L'},
+    {(1<<0)|(1<<3),'J'},
+    {(1<<0)|(1<<1)|(1<<2)|(1<<3),'.'}
+};
+const std::unordered_map<char,int>tile_idx={
+    {'#',0},
+    {'|',(1<<0)|(1<<2)},
+    {'-',(1<<1)|(1<<3)},
+    {'F',(1<<1)|(1<<2)},
+    {'7',(1<<2)|(1<<3)},
+    {'L',(1<<0)|(1<<1)},
+    {'J',(1<<0)|(1<<3)},
+    {'.',(1<<0)|(1<<1)|(1<<2)|(1<<3)}
 };
 void display_mtx(void){
     for(const auto&_:mtx){
         std::cerr<<_<<"\n";
     }
 }
+std::vector<std::vector<int>>can_mapper(void){
+    std::vector<std::vector<int>>v;
+    for(int i=0;i<n;++i){
+        v.push_back({});
+        for(int j=0;j<m;++j){
+            v[i].push_back(tile_idx.at(mtx[i][j]));
+            if(v[i][j]!=tile_idx.at('.'))continue;
+            if(i==0)v[i][j]^=(1<<0);
+            if(i==n-1)v[i][j]^=(1<<2);
+            if(j==0)v[i][j]^=(1<<3);
+            if(j==m-1)v[i][j]^=(1<<1);
+        }
+    }
+    return v;
+}
+std::vector<std::vector<int>>cm;
 void lvl1(void){
+    // mtx[0][0]='F';
+    // mtx[n-1][0]='L';
+    // mtx[0][m-1]='7';
+    // mtx[n-1][m-1]='J';
+    cm=can_mapper();
+    bool changed=true;
+    while(changed){
+        // display_mtx();
+        // std::cerr<<"===========================\n";
+        changed=false;
+        for(int i=0;i<n;++i){
+            for(int j=0;j<m;++j){
+                if(mtx[i][j]!='.')continue;
+                int org=cm[i][j];
+                if(i>0&&i<n-1&&j>0&&j<m-1){
+                    // somewhere in the middle
+                    if(cm[i][j]&(1<<0))if(!(cm[i-1][j]&(1<<2)))cm[i][j]^=(1<<0);
+                    if(cm[i][j]&(1<<2))if(!(cm[i+1][j]&(1<<0)))cm[i][j]^=(1<<2);
+                    if(cm[i][j]&(1<<3))if(!(cm[i][j-1]&(1<<1)))cm[i][j]^=(1<<3);
+                    if(cm[i][j]&(1<<1))if(!(cm[i][j+1]&(1<<3)))cm[i][j]^=(1<<1);
+                }else{
+                    if(i==0){
+                        if(cm[i][j]&(1<<2))if(!(cm[i+1][j]&(1<<0)))cm[i][j]^=(1<<2);
+                        if(cm[i][j]&(1<<3))if(j>0)if(!(cm[i][j-1]&(1<<1)))cm[i][j]^=(1<<3);
+                        if(cm[i][j]&(1<<1))if(j<m-1)if(!(cm[i][j+1]&(1<<3)))cm[i][j]^=(1<<1);
+                    }
+                    if(i==n-1){
+                        if(cm[i][j]&(1<<0))if(!(cm[i-1][j]&(1<<2)))cm[i][j]^=(1<<0);
+                        if(cm[i][j]&(1<<3))if(j>0)if(!(cm[i][j-1]&(1<<1)))cm[i][j]^=(1<<3);
+                        if(cm[i][j]&(1<<1))if(j<m-1)if(!(cm[i][j+1]&(1<<3)))cm[i][j]^=(1<<1);
+                    }
+                    if(j==0){
+                        if(cm[i][j]&(1<<1))if(!(cm[i][j+1]&(1<<3)))cm[i][j]^=(1<<1);
+                        if(cm[i][j]&(1<<0))if(i>0)if(!(cm[i-1][j]&(1<<2)))cm[i][j]^=(1<<0);
+                        if(cm[i][j]&(1<<2))if(i<n-1)if(!(cm[i+1][j]&(1<<0)))cm[i][j]^=(1<<2);
+                    }
+                    if(j==m-1){
+                        if(cm[i][j]&(1<<3))if(!(cm[i][j-1]&(1<<1)))cm[i][j]^=(1<<3);
+                        if(cm[i][j]&(1<<0))if(i>0)if(!(cm[i-1][j]&(1<<2)))cm[i][j]^=(1<<0);
+                        if(cm[i][j]&(1<<2))if(i<n-1)if(!(cm[i+1][j]&(1<<0)))cm[i][j]^=(1<<2);
+                    }
+                }
+                if(__builtin_popcount(cm[i][j])>2){
+                    std::vector<std::pair<int,int>>trf={{-1,0},{0,1},{1,0},{0,-1},};
+                    for(int idx1=0;idx1<4;++idx1){
+                        if(!((1<<idx1)&cm[i][j]))continue;
+                        const auto&t1=trf[idx1];
+                        int ni1=i+t1.first,nj1=j+t1.second;
+                        if(ni1<0||ni1>=n||nj1<0||nj1>=m)continue;
+                        if(mtx[ni1][nj1]=='#'||mtx[ni1][nj1]=='.')continue;
+                        int oidx1=(idx1+2)%4;
+                        if(!(tile_idx.at(mtx[ni1][nj1])&(1<<oidx1)))continue;
+                        for(int idx2=0;idx2<4;++idx2){
+                            if(!((1<<idx2)&cm[i][j]))continue;
+                            if(idx1==idx2)continue;
+                            const auto&t2=trf[idx2];
+                            int ni2=i+t2.first,nj2=j+t2.second;
+                            if(ni2<0||ni2>=n||nj2<0||nj2>=m)continue;
+                            if(mtx[ni2][nj2]=='#'||mtx[ni2][nj2]=='.')continue;
+                            int oidx2=(idx2+2)%4;
+                            if(!(tile_idx.at(mtx[ni2][nj2])&(1<<oidx2)))continue;
+                            cm[i][j]=(1<<idx1)|(1<<idx2);
+                        }
+                    }
+                }
+                if(org!=cm[i][j]){
+                    changed=true;
+                }
+            }
+        }
+        if(!changed)break;
+        for(int i=0;i<n;++i){
+            for(int j=0;j<m;++j){
+                if(__builtin_popcount(cm[i][j])-2)continue;
+                mtx[i][j]=idx_tile.at(cm[i][j]);
+            }
+        }
+    }
+    // for(int i=0;i<n;++i){
+    //     for(int j=0;j<m;++j){
+    //         std::cerr<<i<<" "<<j<<" - "<<
+    //             (bool(cm[i][j]&(1<<0))?'U':'*')<<
+    //             (bool(cm[i][j]&(1<<1))?'R':'*')<<
+    //             (bool(cm[i][j]&(1<<2))?'D':'*')<<
+    //             (bool(cm[i][j]&(1<<3))?'L':'*')<<std::endl;
+    //     }
+    // }
+    // std::cerr<<iter_count<<std::endl;
     // display_mtx();
+    std::cout<<calculate_cost()<<"\n";
 }
 void lvl2(void){
+    
 }
