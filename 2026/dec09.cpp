@@ -2,7 +2,7 @@
 std::string path="date.in";
 std::ifstream fin;
 int n,m;
-std::vector<std::string>mtx;
+std::vector<std::string>matrix;
 void lvl1(void);
 void lvl2(void);
 signed main(int argc,char**argv){
@@ -12,10 +12,10 @@ signed main(int argc,char**argv){
     fin.open(path);
     std::string s;
     while(fin>>s){
-        mtx.push_back(s);
+        matrix.push_back(s);
     }
-    n=mtx.size();
-    m=mtx[0].size();
+    n=matrix.size();
+    m=matrix[0].size();
     fin.close();
     std::cout<<"Level 1: ";lvl1();
     std::cout<<"Level 2: ";lvl2();
@@ -32,7 +32,7 @@ const std::unordered_map<char,int>base_tile_time={
     {'#',0}
 };
 long long __sum_type;
-decltype(__sum_type)calculate_cost(void){
+decltype(__sum_type)calculate_cost(const std::vector<std::string>&mtx){
     decltype(__sum_type)sum=0;
     for(int i=0;i<n;++i){
         for(int j=0;j<m;++j){
@@ -69,12 +69,12 @@ const std::unordered_map<char,int>tile_idx={
     {'J',(1<<0)|(1<<3)},
     {'.',(1<<0)|(1<<1)|(1<<2)|(1<<3)}
 };
-void display_mtx(void){
+void display_mtx(const std::vector<std::string>&mtx){
     for(const auto&_:mtx){
         std::cerr<<_<<"\n";
     }
 }
-std::vector<std::vector<int>>can_mapper(void){
+std::vector<std::vector<int>>can_mapper(const std::vector<std::string>&mtx){
     std::vector<std::vector<int>>v;
     for(int i=0;i<n;++i){
         v.push_back({});
@@ -89,13 +89,7 @@ std::vector<std::vector<int>>can_mapper(void){
     }
     return v;
 }
-std::vector<std::vector<int>>cm;
-void lvl1(void){
-    // mtx[0][0]='F';
-    // mtx[n-1][0]='L';
-    // mtx[0][m-1]='7';
-    // mtx[n-1][m-1]='J';
-    cm=can_mapper();
+std::pair<std::vector<std::string>,std::vector<std::vector<int>>>solve_matrix(std::vector<std::string>mtx,std::vector<std::vector<int>>cm){
     bool changed=true;
     while(changed){
         // display_mtx();
@@ -169,6 +163,18 @@ void lvl1(void){
             }
         }
     }
+    return std::make_pair(mtx,cm);
+}
+std::vector<std::vector<int>>cm;
+void lvl1(void){
+    // mtx[0][0]='F';
+    // mtx[n-1][0]='L';
+    // mtx[0][m-1]='7';
+    // mtx[n-1][m-1]='J';
+    cm=can_mapper(matrix);
+    auto ans=solve_matrix(matrix,cm);
+    matrix=ans.first;
+    cm=ans.second;
     // for(int i=0;i<n;++i){
     //     for(int j=0;j<m;++j){
     //         std::cerr<<i<<" "<<j<<" - "<<
@@ -180,8 +186,9 @@ void lvl1(void){
     // }
     // std::cerr<<iter_count<<std::endl;
     // display_mtx();
-    std::cout<<calculate_cost()<<"\n";
+    std::cout<<calculate_cost(matrix)<<"\n";
 }
 void lvl2(void){
-    
+    std::cerr<<std::endl;
+    display_mtx(matrix);
 }
