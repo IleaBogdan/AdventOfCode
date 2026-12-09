@@ -165,30 +165,80 @@ std::pair<std::vector<std::string>,std::vector<std::vector<int>>>solve_matrix(st
     }
     return std::make_pair(mtx,cm);
 }
-std::vector<std::vector<int>>cm;
+std::vector<std::vector<int>>costm;
 void lvl1(void){
     // mtx[0][0]='F';
     // mtx[n-1][0]='L';
     // mtx[0][m-1]='7';
     // mtx[n-1][m-1]='J';
-    cm=can_mapper(matrix);
-    auto ans=solve_matrix(matrix,cm);
+    costm=can_mapper(matrix);
+    auto ans=solve_matrix(matrix,costm);
     matrix=ans.first;
-    cm=ans.second;
+    costm=ans.second;
     // for(int i=0;i<n;++i){
     //     for(int j=0;j<m;++j){
     //         std::cerr<<i<<" "<<j<<" - "<<
-    //             (bool(cm[i][j]&(1<<0))?'U':'*')<<
-    //             (bool(cm[i][j]&(1<<1))?'R':'*')<<
-    //             (bool(cm[i][j]&(1<<2))?'D':'*')<<
-    //             (bool(cm[i][j]&(1<<3))?'L':'*')<<std::endl;
+    //             (bool(costm[i][j]&(1<<0))?'U':'*')<<
+    //             (bool(costm[i][j]&(1<<1))?'R':'*')<<
+    //             (bool(costm[i][j]&(1<<2))?'D':'*')<<
+    //             (bool(costm[i][j]&(1<<3))?'L':'*')<<std::endl;
     //     }
     // }
     // std::cerr<<iter_count<<std::endl;
-    // display_mtx();
     std::cout<<calculate_cost(matrix)<<"\n";
 }
+bool no_point(const std::vector<std::string>&mtx){
+    for(int i=0;i<n;++i)for(int j=0;j<m;++j)if(mtx[i][j]=='.')return false;
+    return true;
+}
+bool fits(const std::vector<std::string>&mtx,int i,int j,int bits){
+    std::vector<std::pair<int,int>>trf={{-1,0},{0,1},{1,0},{0,-1}};
+    for(int idx=0;idx<4;++idx){
+        if(!((1<<idx)&bits))continue;
+        int ni=i+trf[idx].first,nj=j+trf[idx].second;
+        if(ni<0||ni>=n||nj<0||nj>=m)return false;
+        char c=mtx[ni][nj];
+        if(c=='#')return false;
+        if(c=='.')continue;
+        int oidx=(idx+2)%4;
+        if(!(tile_idx.at(c)&(1<<oidx)))return false;
+    }
+    return true;
+}
+decltype(__sum_type)try_solve(std::vector<std::string>mtx,std::vector<std::vector<int>>cm){
+    std::vector<std::pair<char,int>>pos={
+        {'|',(1<<0)|(1<<2)},
+        {'-',(1<<1)|(1<<3)},
+        {'F',(1<<1)|(1<<2)},
+        {'7',(1<<2)|(1<<3)},
+        {'L',(1<<0)|(1<<1)},
+        {'J',(1<<0)|(1<<3)},
+    };
+    decltype(__sum_type)ans=0x7fffffffffffffff;
+    for(int i=0;i<n;++i){
+        for(int j=0;j<m;++j){
+            if(mtx[i][j]=='.'){
+                auto val=cm[i][j];
+                for(const auto&p:pos){
+                    if(!fits(mtx,i,j,p.second))continue;
+                    mtx[i][j]=p.first;
+                    cm[i][j]=p.second;
+                    auto tmp=solve_matrix(mtx,cm);
+                    if(!no_point(tmp.first)){
+                        ans=std::min(ans,try_solve(tmp.first,tmp.second));
+                    }else{
+                        ans=std::min(ans,calculate_cost(tmp.first));
+                    }
+                }
+                mtx[i][j]='.';
+                cm[i][j]=val;
+            }
+        }
+    }
+    return ans;
+}
 void lvl2(void){
-    std::cerr<<std::endl;
-    display_mtx(matrix);
+    // std::cerr<<std::endl;
+    // display_mtx(matrix);
+    std::cout<<try_solve(matrix,costm)<<"\n";
 }
