@@ -197,14 +197,16 @@ bool fits(const std::vector<std::string>&mtx,int i,int j,int bits){
         if(!((1<<idx)&bits))continue;
         int ni=i+trf[idx].first,nj=j+trf[idx].second;
         if(ni<0||ni>=n||nj<0||nj>=m)return false;
-        char c=mtx[ni][nj];
+        const char&c=mtx[ni][nj];
         if(c=='#')return false;
+        // if(c=='.')return false;
         if(c=='.')continue;
         int oidx=(idx+2)%4;
         if(!(tile_idx.at(c)&(1<<oidx)))return false;
     }
     return true;
 }
+std::vector<std::string>best_sol;
 decltype(__sum_type)try_solve(std::vector<std::string>mtx,std::vector<std::vector<int>>cm){
     std::vector<std::pair<char,int>>pos={
         {'|',(1<<0)|(1<<2)},
@@ -225,9 +227,13 @@ decltype(__sum_type)try_solve(std::vector<std::string>mtx,std::vector<std::vecto
                     cm[i][j]=p.second;
                     auto tmp=solve_matrix(mtx,cm);
                     if(!no_point(tmp.first)){
-                        ans=std::min(ans,try_solve(tmp.first,tmp.second));
+                        auto rz=try_solve(tmp.first,tmp.second);
+                        ans=std::min(ans,rz);
+                        if(ans==rz)best_sol=tmp.first;
                     }else{
-                        ans=std::min(ans,calculate_cost(tmp.first));
+                        auto rz=calculate_cost(tmp.first);
+                        ans=std::min(ans,rz);
+                        if(ans==rz)best_sol=tmp.first;
                     }
                 }
                 mtx[i][j]='.';
@@ -241,4 +247,5 @@ void lvl2(void){
     // std::cerr<<std::endl;
     // display_mtx(matrix);
     std::cout<<try_solve(matrix,costm)<<"\n";
+    display_mtx(best_sol);
 }
